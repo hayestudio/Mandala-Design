@@ -75,6 +75,12 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; backgroun
   padding: 6px 12px; border-radius: 7px; cursor: pointer;
 }
 .views button[aria-pressed="true"] { background: var(--chip); color: var(--fg); }
+.recenter {
+  position: absolute; left: 12px; bottom: 60px; width: 38px; height: 38px;
+  display: grid; place-items: center; padding: 0; cursor: pointer;
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 10px;
+}
+.recenter:hover { color: var(--fg); }
 .hint { position: absolute; right: 14px; bottom: 16px; color: var(--muted); font-size: 12px; margin: 0; }
 .status {
   position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px;
@@ -163,6 +169,9 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
         auto-rotate auto-rotate-delay="2500" rotation-per-second="10deg">
       </model-viewer>
       <div class="status" id="status">Loading model&hellip;</div>
+      <button type="button" class="recenter" id="recenter" aria-label="Recenter view" title="Recenter view">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg>
+      </button>
       <div class="views" role="group" aria-label="Camera view">
         <button type="button" data-view="25deg 58deg auto" aria-pressed="true">Angled</button>
         <button type="button" data-view="0deg 0deg auto" aria-pressed="false">Top</button>
@@ -284,8 +293,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
     { name: "Black", hex: "#080808" }, { name: "Graphite", hex: "#3B4048" }, { name: "White", hex: "#F2F0EA" }
   ];
   var WOODS = [
-    { id: "walnut", name: "Wood-Walnut", file: "textures/walnut.jpg", rep: "#7A3D1F", a: "#B36A35", b: "#4A2312", bark: "#2A2420" },
-    { id: "maple",  name: "Wood-Maple",  file: "textures/maple.jpg",  rep: "#EEC596", a: "#F6D6A8", b: "#E09A5C", bark: "#4A4440" }
+    { id: "walnut", name: "Wood-Walnut", file: "textures/walnut.jpg?v=2", rep: "#7A3D1F", a: "#B36A35", b: "#4A2312", bark: "#2A2420" },
+    { id: "maple",  name: "Wood-Pine",  file: "textures/maple.jpg?v=2",  rep: "#EEC596", a: "#F6D6A8", b: "#E09A5C", bark: "#4A4440" }
   ];
   var NAIL_COLORS = [
     { name: "Black", hex: "#080808" }, { name: "Steel", hex: "#9AA0A8" }, { name: "White", hex: "#F2F0EA" }
@@ -544,10 +553,19 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
   var viewBtns = document.querySelectorAll(".views button");
   Array.prototype.forEach.call(viewBtns, function (b) {
     b.addEventListener("click", function () {
-      viewer.setAttribute("camera-orbit", b.getAttribute("data-view"));
+      viewer.cameraOrbit = b.getAttribute("data-view");
       viewer.removeAttribute("auto-rotate");
       Array.prototype.forEach.call(viewBtns, function (o) { o.setAttribute("aria-pressed", String(o === b)); });
     });
+  });
+  // Recenter: back to the opening angle, centered and zoomed to fit (also undoes dragging and panning).
+  var DEFAULT_VIEW = "25deg 58deg auto";
+  $("recenter").addEventListener("click", function () {
+    viewer.cameraOrbit = DEFAULT_VIEW;
+    viewer.cameraTarget = "auto auto auto";
+    viewer.fieldOfView = "auto";
+    viewer.removeAttribute("auto-rotate");
+    Array.prototype.forEach.call(viewBtns, function (o) { o.setAttribute("aria-pressed", String(o.getAttribute("data-view") === DEFAULT_VIEW)); });
   });
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) viewer.removeAttribute("auto-rotate");
 
